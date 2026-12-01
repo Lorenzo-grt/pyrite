@@ -84,6 +84,8 @@ def _write(world, surface, schema, tmp_path):
             "kb", "schema", "set", "demo", "--schema-file", str(source), "--format", "json"
         )
         report = json.loads(result.stdout)
+        if result.exit_code:
+            assert report["error_code"] == "VALIDATION_FAILED", report
         return result.exit_code == 0, report.get("error", "")
     args = {"kb_name": "demo"}
     if surface == "mcp.set":
@@ -91,6 +93,9 @@ def _write(world, surface, schema, tmp_path):
     else:
         args.update(action="add_type", type_name="note", type_def=schema["types"]["note"])
     result = world.mcp()._dispatch_tool("kb_manage", args)
+    if result.get("error"):
+        assert result["error_code"] == "VALIDATION_FAILED", result
+        assert result["errors"], result
     return not result.get("error"), result.get("error", "")
 
 
@@ -124,5 +129,56 @@ def test_vendor_and_required_optional_name_lists_remain_valid(tmp_path, surface)
             result = world.cli(command, "validate", "demo", "--format", "json")
             assert result.exit_code == 0, result.output
             assert "ignored_schema_declaration" not in result.stdout
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("surface", WRITERS)
+@pytest.mark.parametrize("definition", [["note"], {"fields": ["x"]}, {"fields": []}])
+def test_writers_refuse_non_mapping_definitions_without_writing(tmp_path, surface, definition):
+    world = _world(tmp_path)
+    try:
+        path = world.kb_path("demo") / "kb.yaml"
+        before = path.read_bytes()
+        ok, message = _write(world, surface, {"types": {"note": definition}}, tmp_path)
+        assert not ok
+        assert "mapping" in message
+        assert path.read_bytes() == before
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("surface", ["service.set", "cli.set", "mcp.set"])
+@pytest.mark.parametrize("types", [["note"], []])
+def test_set_writers_refuse_non_mapping_types_without_writing(tmp_path, surface, types):
+    world = _world(tmp_path)
+    try:
+        path = world.kb_path("demo") / "kb.yaml"
+        before = path.read_bytes()
+        ok, message = _write(world, surface, {"types": types}, tmp_path)
+        assert not ok
+        assert "mapping" in message
+        assert path.read_bytes() == before
+    finally:
+        world.close()
+
+
+def test_kb_validate_reports_malformed_kb_and_continues(tmp_path):
+    bad = tmp_path / "bad"
+    good = tmp_path / "good"
+    bad.mkdir()
+    good.mkdir()
+    world = build_world(
+        tmp_path, kbs=[KBConfig(name="bad", path=bad), KBConfig(name="good", path=good)], rest=False
+    )
+    try:
+        (bad / "kb.yaml").write_text("types: [", encoding="utf-8")
+        result = world.cli("kb", "validate", "--format", "json")
+        assert result.exit_code == 1, result.output
+        report = json.loads(result.stdout)
+        rows = {row["name"]: row for row in report["kbs"]}
+        assert rows["bad"]["valid"] is False
+        assert rows["bad"]["errors"]
+        assert rows["good"]["valid"] is True
     finally:
         world.close()

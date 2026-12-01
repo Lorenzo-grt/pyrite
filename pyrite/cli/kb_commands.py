@@ -346,8 +346,12 @@ def kb_validate(
     any_drift = False
     for kb in kbs:
         errors = kb.validate()
-        if not errors:
+        from ..utils.kb_files import KB_YAML_REFUSALS
+
+        try:
             errors.extend(item["message"] for item in kb.kb_schema.ignored_declarations)
+        except KB_YAML_REFUSALS as exc:
+            errors.append(str(exc))
         if errors:
             any_structural_errors = True
 

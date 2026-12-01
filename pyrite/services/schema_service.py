@@ -90,6 +90,23 @@ class SchemaService:
         """Judge typed fields through the same parser that records ignored declarations."""
         from pyrite.schema.kb_schema import KBSchema
 
+        def require_mapping(value: Any, path: str) -> None:
+            if not isinstance(value, dict):
+                message = f"{path} must be a mapping"
+                raise ValidationError(
+                    message,
+                    errors=[{"field": path, "rule": "mapping_required", "message": message}],
+                )
+
+        types = schema.get("types")
+        if types is not None:
+            require_mapping(types, "types")
+            for name, definition in types.items():
+                require_mapping(definition, f"types.{name}")
+                fields = definition.get("fields")
+                if fields is not None:
+                    require_mapping(fields, f"types.{name}.fields")
+
         ignored = KBSchema.from_dict(schema).ignored_declarations
         if ignored:
             raise ValidationError("\n".join(item["message"] for item in ignored), errors=ignored)

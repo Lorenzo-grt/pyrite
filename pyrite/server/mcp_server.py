@@ -2511,6 +2511,8 @@ class PyriteMCPServer:
             # KB_UNREADABLE (#1542), KB_CONFIG_INVALID (#1547) or
             # OUTSIDE_KB_ROOT keeps its own code, never retryable; nothing written.
             return _refusal(e)
+        except ValidationError as e:
+            return _refusal(e)
         except (PyriteError, ValueError) as e:
             return _error("OPERATION_FAILED", _safe_message(e))
 
