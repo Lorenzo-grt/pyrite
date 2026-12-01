@@ -1715,6 +1715,11 @@ HANDLERS: dict[tuple[str, str], tuple[str, str]] = {
         "embedding is owed, not failed (ADR-0035)",
     ),
     ("pyrite/cli/index_commands.py", "index_reconcile"): ("safe", "path display fallback"),
+    ("pyrite/cli/kb_commands.py", "kb_validate"): (
+        "safe",
+        "an unreadable kb.yaml is a structural finding; validation reports every KB and exits 1 "
+        "(test_reserved_schema_declarations.py::test_kb_validate_reports_malformed_kb_and_continues)",
+    ),
     ("pyrite/cli/kb_commands.py", "kb_list"): (
         "safe",
         "a listing: a KB whose files or kb.yaml cannot be read or loaded is a row (#1542, #1547), not a lost effect",
