@@ -691,6 +691,12 @@ Whether to remove a public option at all is the maintainer's decision. An issue 
   theme, as many commits as the idea needs, never a fragment of a larger
   thing. A follow-up to work already in review goes onto that PR's branch,
   not into a new PR.
+- **Mechanical migrations:** take five to ten files of the same kind per PR
+  (for example, converting tests to `build_world` or narrowing known parse
+  exceptions). A contributor's first PR may take one file. Comment on the
+  issue with the files you take before starting; existing single-file claims
+  remain valid. Future migration grooms name the batch size in their
+  "Model / Offer" lines, so the offered work and this rule agree.
 
 **Git hooks** — `pre-commit install` installs all three:
 
